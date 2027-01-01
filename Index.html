@@ -32,7 +32,7 @@ a{color:#6cf}
 </main>
 <script type='module'>
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithRedirect,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,addDoc,getDocs,getDoc,setDoc,deleteDoc,doc,query,orderBy,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 const app=initializeApp({apiKey:'AIzaSyA8p9_YKyMcwyaCJGp5p8WdWzb8D-XLUXQ',authDomain:'ff-turnament-12caa.firebaseapp.com',projectId:'ff-turnament-12caa',storageBucket:'ff-turnament-12caa.firebasestorage.app',messagingSenderId:'294850433089',appId:'1:294850433089:web:0188d37197df5efa64f6c0'});
 const auth=getAuth(app),db=getFirestore(app);
@@ -42,7 +42,7 @@ const $=id=>document.getElementById(id);
 const isAdmin=()=>user&&user.email&&user.email.toLowerCase()===ADMIN;
 function esc(s){return String(s||'').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
 const RULES=['Sirf solo match, koi teaming ya friendship nahi.','Friendship pakde gaye to prize nahi milega aur bahar kar diya jayega.','Hack ya cheat use kiya to seedha bahar.','Pehle out hone wale 20% players ko prize nahi milega.','Baaki 80% ko kill ke hisaab se prize milega.','Top 1 aur top 2 ko special prize milega.','Room ID aur password WhatsApp group par milega.','Admin ka faisla final hoga.'];
-$('login').onclick=()=>user?signOut(auth):signInWithPopup(auth,new GoogleAuthProvider());
+$('login').onclick=()=>user?signOut(auth):signInWithRedirect(auth,new GoogleAuthProvider());
 onAuthStateChanged(auth,u=>{user=u;$('who').textContent=u?u.displayName:'';$('login').textContent=u?'Logout':'Google Login';$('admin').classList.toggle('hide',!isAdmin());load();});
 async function load(){
 $('detail').classList.add('hide');$('list').classList.remove('hide');
