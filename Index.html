@@ -16,7 +16,7 @@ a{color:#6cf}
 .hide{display:none}
 </style></head><body>
 <header><h1>FF Solo Tournament</h1>
-<div><span id='who'></span> <button id='login'>Google Login</button></div></header>
+<div><span id='who'></span> <button id='login'>Login</button></div></header>
 <main>
 <div id='list'></div>
 <div id='detail' class='hide'></div>
@@ -32,7 +32,7 @@ a{color:#6cf}
 </main>
 <script type='module'>
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithRedirect,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,addDoc,getDocs,getDoc,setDoc,deleteDoc,doc,query,orderBy,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 const app=initializeApp({apiKey:'AIzaSyA8p9_YKyMcwyaCJGp5p8WdWzb8D-XLUXQ',authDomain:'ff-turnament-12caa.firebaseapp.com',projectId:'ff-turnament-12caa',storageBucket:'ff-turnament-12caa.firebasestorage.app',messagingSenderId:'294850433089',appId:'1:294850433089:web:0188d37197df5efa64f6c0'});
 const auth=getAuth(app),db=getFirestore(app);
@@ -42,8 +42,13 @@ const $=id=>document.getElementById(id);
 const isAdmin=()=>user&&user.email&&user.email.toLowerCase()===ADMIN;
 function esc(s){return String(s||'').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
 const RULES=['Sirf solo match, koi teaming ya friendship nahi.','Friendship pakde gaye to prize nahi milega aur bahar kar diya jayega.','Hack ya cheat use kiya to seedha bahar.','Pehle out hone wale 20% players ko prize nahi milega.','Baaki 80% ko kill ke hisaab se prize milega.','Top 1 aur top 2 ko special prize milega.','Room ID aur password WhatsApp group par milega.','Admin ka faisla final hoga.'];
-$('login').onclick=()=>user?signOut(auth):signInWithRedirect(auth,new GoogleAuthProvider());
-onAuthStateChanged(auth,u=>{user=u;$('who').textContent=u?u.displayName:'';$('login').textContent=u?'Logout':'Google Login';$('admin').classList.toggle('hide',!isAdmin());load();});
+$('login').onclick=async()=>{if(user){signOut(auth);return}
+const e=prompt('Email');if(!e)return;
+const p=prompt('Password, kam se kam 6 akshar');if(!p)return;
+try{await signInWithEmailAndPassword(auth,e.trim(),p)}
+catch(x){try{await createUserWithEmailAndPassword(auth,e.trim(),p)}
+catch(y){alert(y.code==='auth/email-already-in-use'?'Password galat hai':'Error: '+y.code)}}};
+onAuthStateChanged(auth,u=>{user=u;$('who').textContent=u?u.email:'';$('login').textContent=u?'Logout':'Login';$('admin').classList.toggle('hide',!isAdmin());load();});
 async function load(){
 $('detail').classList.add('hide');$('list').classList.remove('hide');
 const s=await getDocs(query(collection(db,'tournaments'),orderBy('created','desc')));
@@ -58,14 +63,15 @@ b.onclick=e=>{e.stopPropagation();showPlayers(d.id,t.title)};c.appendChild(b);
 const x=document.createElement('button');x.className='g';x.textContent='Delete';
 x.onclick=async e=>{e.stopPropagation();if(confirm('Delete karein?')){await deleteDoc(doc(db,'tournaments',d.id));load()}};c.appendChild(x);}
 $('list').appendChild(c);});}
-  async function show(id,t){
+async function show(id,t){
 $('list').classList.add('hide');const d=$('detail');d.classList.remove('hide');
 d.innerHTML='<button class="g" id="back">Wapas</button><h2>'+esc(t.title)+'</h2><p>'+esc(t.when)+'</p><p>'+esc(t.info)+'</p><h3>Rules</h3><ul>'+RULES.map(r=>'<li>'+r+'</li>').join('')+'</ul><h3>Register karo</h3>';
 $('back').onclick=load;
-if(!user){d.innerHTML+='<p>Pehle Google login karo.</p>';return}
+if(!user){d.innerHTML+='<p>Pehle login karo.</p>';$('back').onclick=load;return}
 const ex=await getDoc(doc(db,'tournaments',id,'players',user.uid));
-if(ex.exists()){d.innerHTML+='<p>Aap register ho chuke ho. Room ID WhatsApp par milega.</p>';return}
+if(ex.exists()){d.innerHTML+='<p>Aap register ho chuke ho. Room ID WhatsApp par milega.</p>';$('back').onclick=load;return}
 d.innerHTML+='<input id="f_name" placeholder="Aapka naam"><input id="f_phone" type="tel" placeholder="WhatsApp number"><input id="f_ffid" placeholder="Free Fire ID"><input id="f_ign" placeholder="Free Fire ka naam"><label><input type="checkbox" id="f_ok" style="width:auto"> Maine rules padh liye</label><br><button id="f_go">Submit</button>';
+$('back').onclick=load;
 $('f_go').onclick=async()=>{
 const v=k=>$(k).value.trim();
 if(!v('f_name')||!v('f_phone')||!v('f_ffid')||!v('f_ign')||!$('f_ok').checked){alert('Sab bharo aur rules par tick karo');return}
