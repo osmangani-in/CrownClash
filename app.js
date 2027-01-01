@@ -303,7 +303,7 @@ function profileView(){
  };
  $('lp').onclick=()=>legal(t('privacy'),'We store your name, email, phone, game name and game UID only to run tournaments. The admin can see your registration details. We do not sell your data. To delete your data, message support.');
  $('lt').onclick=()=>legal(t('terms'),'Play solo or in your assigned team only. Teaming up with others, hacks or cheats lead to removal. Room details are shared only with registered players. The admin decision is final.');
- $('la').onclick=()=>legal(t('about'),'FF Arena is a community Free Fire tournament site. Pick a mode, book a slot, and get the room details from the admin.');
+ $('la').onclick=()=>legal(t('about'),'Crown Clash is a community Free Fire tournament site. Pick a mode, book a slot, and get the room details from the admin.');
  $('out').onclick=()=>signOut(auth);
 }
 function legal(h,b){
