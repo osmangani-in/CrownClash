@@ -1,5 +1,5 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 const auth=getAuth(),db=getFirestore(),$=i=>document.getElementById(i);
 const isAdmin=()=>auth.currentUser?.email?.toLowerCase()==='osmangani.in@gmail.com';
 let list=[],open=false;
@@ -19,19 +19,51 @@ async function card(c){
  if(!x)return;
  c.dataset.x=x.id;
  const tm=make('div','','cd');tm.dataset.w=x.when;c.append(tm);tick();
- const ref=doc(db,'tournaments',x.id,'room','info');
  if(isAdmin()){
-  const b=make('button','Room ID set','g');
-  b.onclick=async e=>{e.stopPropagation();
-   const id=prompt('Room ID');if(!id)return;
-   const pw=prompt('Room password');if(!pw)return;
-   try{await setDoc(ref,{id,pw});alert('Saved')}catch(err){alert(err.code)}};
+  const b=make('button','Edit','g');
+  b.onclick=e=>{e.stopPropagation();edit(x)};
   c.append(b);
  }
- try{const r=await getDoc(ref);
+ try{const r=await getDoc(doc(db,'tournaments',x.id,'room','info'));
   if(r.exists())c.append(make('p','Room ID: '+r.data().id+'\nPassword: '+r.data().pw));
  }catch(e){}
 }
+
+async function edit(x){
+ const tref=doc(db,'tournaments',x.id),rref=doc(db,'tournaments',x.id,'room','info');
+ let rd={};
+ try{const r=await getDoc(rref);if(r.exists())rd=r.data()}catch(e){}
+ const o=make('div','','sheet');
+ o.innerHTML='<div><h3>Edit tournament</h3>'
+  +'<input id="e_t" placeholder="Tournament name">'
+  +'<input id="e_w" type="datetime-local">'
+  +'<textarea id="e_i" rows="4" placeholder="Description and rules"></textarea>'
+  +'<input id="e_s" type="number" min="2" placeholder="Total slots">'
+  +'<h3>Room details</h3>'
+  +'<input id="e_r" placeholder="Room ID">'
+  +'<input id="e_p" placeholder="Room password">'
+  +'<div class="row"><button id="e_save">Save changes</button><button class="g" id="e_rm">Remove room details</button><button class="g" id="e_x">Close</button></div></div>';
+ document.body.append(o);
+ $('e_t').value=x.title||'';$('e_w').value=x.when||'';$('e_i').value=x.info||'';
+ $('e_s').value=x.slots||48;$('e_r').value=rd.id||'';$('e_p').value=rd.pw||'';
+ $('e_x').onclick=()=>o.remove();
+ $('e_save').onclick=async()=>{
+  const t=$('e_t').value.trim(),w=$('e_w').value,s=+$('e_s').value;
+  if(!t||!w||!(s>1))return alert('Name, date and slots are needed');
+  try{
+   await updateDoc(tref,{title:t,when:w,info:$('e_i').value.trim(),slots:s});
+   const id=$('e_r').value.trim(),pw=$('e_p').value.trim();
+   if(id&&pw)await setDoc(rref,{id,pw});
+   alert('Saved');o.remove();
+  }catch(e){alert(e.code||e.message)}
+ };
+ $('e_rm').onclick=async()=>{
+  if(!confirm('Remove room details?'))return;
+  try{await deleteDoc(rref);$('e_r').value='';$('e_p').value='';alert('Room details removed')}
+  catch(e){alert(e.code||e.message)}
+ };
+}
+
 function tick(){
  document.querySelectorAll('.cd').forEach(e=>{
   let s=Math.floor((new Date(e.dataset.w)-Date.now())/1000);
