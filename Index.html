@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang='hi'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>FF Solo Tournament</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#12141a;color:#eee}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px;background:#1c1f28}
+h1{font-size:18px;margin:0;color:#ff7a1a}
+main{padding:14px;max-width:700px;margin:auto}
+.card{background:#1c1f28;border:1px solid #2c303c;border-radius:12px;padding:14px;margin:12px 0;cursor:pointer}
+.card h3{margin:0 0 6px;color:#ff7a1a}
+button{background:#ff7a1a;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;margin:4px 4px 4px 0}
+button.g{background:#2c303c}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #2c303c;background:#12141a;color:#eee;font-size:15px}
+a{color:#6cf}
+.hide{display:none}
+</style></head><body>
+<header><h1>FF Solo Tournament</h1>
+<div><span id='who'></span> <button id='login'>Google Login</button></div></header>
+<main>
+<div id='list'></div>
+<div id='detail' class='hide'></div>
+<div id='admin' class='hide'>
+<hr><h2>Admin</h2>
+<input id='t_title' placeholder='Tournament naam'>
+<input id='t_when' placeholder='Din aur time, jaise 10 Jan, 8 baje'>
+<textarea id='t_info' placeholder='Detail aur prize details'></textarea>
+<input id='t_slots' type='number' placeholder='Kitne slots'>
+<button id='t_add'>Tournament jodo</button>
+<div id='players'></div>
+</div>
+</main>
+<script type='module'>
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getFirestore,collection,addDoc,getDocs,getDoc,setDoc,deleteDoc,doc,query,orderBy,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyA8p9_YKyMcwyaCJGp5p8WdWzb8D-XLUXQ',authDomain:'ff-turnament-12caa.firebaseapp.com',projectId:'ff-turnament-12caa',storageBucket:'ff-turnament-12caa.firebasestorage.app',messagingSenderId:'294850433089',appId:'1:294850433089:web:0188d37197df5efa64f6c0'});
+const auth=getAuth(app),db=getFirestore(app);
+const ADMIN='osmangani.in@gmail.com';
+let user=null;
+const $=id=>document.getElementById(id);
+const isAdmin=()=>user&&user.email&&user.email.toLowerCase()===ADMIN;
+function esc(s){return String(s||'').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
+const RULES=['Sirf solo match, koi teaming ya friendship nahi.','Friendship pakde gaye to prize nahi milega aur bahar kar diya jayega.','Hack ya cheat use kiya to seedha bahar.','Pehle out hone wale 20% players ko prize nahi milega.','Baaki 80% ko kill ke hisaab se prize milega.','Top 1 aur top 2 ko special prize milega.','Room ID aur password WhatsApp group par milega.','Admin ka faisla final hoga.'];
+$('login').onclick=()=>user?signOut(auth):signInWithPopup(auth,new GoogleAuthProvider());
+onAuthStateChanged(auth,u=>{user=u;$('who').textContent=u?u.displayName:'';$('login').textContent=u?'Logout':'Google Login';$('admin').classList.toggle('hide',!isAdmin());load();});
+async function load(){
+$('detail').classList.add('hide');$('list').classList.remove('hide');
+const s=await getDocs(query(collection(db,'tournaments'),orderBy('created','desc')));
+$('list').innerHTML='';
+if(s.empty)$('list').innerHTML='<p>Abhi koi tournament nahi hai.</p>';
+s.forEach(d=>{const t=d.data();const c=document.createElement('div');c.className='card';
+c.innerHTML='<h3>'+esc(t.title)+'</h3><div>'+esc(t.when)+'</div><div>Slots: '+t.slots+'</div>';
+c.onclick=()=>show(d.id,t);
+if(isAdmin()){
+const b=document.createElement('button');b.className='g';b.textContent='Players dekho';
+b.onclick=e=>{e.stopPropagation();showPlayers(d.id,t.title)};c.appendChild(b);
+const x=document.createElement('button');x.className='g';x.textContent='Delete';
+x.onclick=async e=>{e.stopPropagation();if(confirm('Delete karein?')){await deleteDoc(doc(db,'tournaments',d.id));load()}};c.appendChild(x);}
+$('list').appendChild(c);});}
+  async function show(id,t){
+$('list').classList.add('hide');const d=$('detail');d.classList.remove('hide');
+d.innerHTML='<button class="g" id="back">Wapas</button><h2>'+esc(t.title)+'</h2><p>'+esc(t.when)+'</p><p>'+esc(t.info)+'</p><h3>Rules</h3><ul>'+RULES.map(r=>'<li>'+r+'</li>').join('')+'</ul><h3>Register karo</h3>';
+$('back').onclick=load;
+if(!user){d.innerHTML+='<p>Pehle Google login karo.</p>';return}
+const ex=await getDoc(doc(db,'tournaments',id,'players',user.uid));
+if(ex.exists()){d.innerHTML+='<p>Aap register ho chuke ho. Room ID WhatsApp par milega.</p>';return}
+d.innerHTML+='<input id="f_name" placeholder="Aapka naam"><input id="f_phone" type="tel" placeholder="WhatsApp number"><input id="f_ffid" placeholder="Free Fire ID"><input id="f_ign" placeholder="Free Fire ka naam"><label><input type="checkbox" id="f_ok" style="width:auto"> Maine rules padh liye</label><br><button id="f_go">Submit</button>';
+$('f_go').onclick=async()=>{
+const v=k=>$(k).value.trim();
+if(!v('f_name')||!v('f_phone')||!v('f_ffid')||!v('f_ign')||!$('f_ok').checked){alert('Sab bharo aur rules par tick karo');return}
+await setDoc(doc(db,'tournaments',id,'players',user.uid),{name:v('f_name'),phone:v('f_phone'),ffid:v('f_ffid'),ign:v('f_ign'),email:user.email,at:serverTimestamp()});
+d.innerHTML='<p>Register ho gaya! WhatsApp group mein add kiya jayega.</p>';};}
+$('t_add').onclick=async()=>{
+if(!isAdmin())return;
+await addDoc(collection(db,'tournaments'),{title:$('t_title').value,when:$('t_when').value,info:$('t_info').value,slots:Number($('t_slots').value)||0,created:serverTimestamp()});
+['t_title','t_when','t_info','t_slots'].forEach(i=>$(i).value='');load();};
+async function showPlayers(id,title){
+const s=await getDocs(collection(db,'tournaments',id,'players'));
+let rows=[],h='<h3>'+esc(title)+': '+s.size+' players</h3>';
+s.forEach(d=>{const p=d.data();rows.push(p);const n=p.phone.replace(/\D/g,'');
+h+='<div class="card">'+esc(p.name)+'<br>FF ID: '+esc(p.ffid)+' ('+esc(p.ign)+')<br>'+esc(p.phone)+' <a target="_blank" href="https://wa.me/'+(n.length==10?'91'+n:n)+'">WhatsApp</a></div>'});
+h+='<button id="csv">CSV download</button>';
+$('players').innerHTML=h;
+$('csv').onclick=()=>{const c=['name,phone,ffid,ign'].concat(rows.map(p=>[p.name,p.phone,p.ffid,p.ign].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c.join('\n')],{type:'text/csv'}));a.download='players.csv';a.click();};}
+</script></body></html>
