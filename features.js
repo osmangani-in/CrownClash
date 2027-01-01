@@ -1,4 +1,4 @@
-import {getAuth} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getAuth,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 const auth=getAuth(),db=getFirestore(),$=i=>document.getElementById(i);
 const isAdmin=()=>auth.currentUser?.email?.toLowerCase()==='osmangani.in@gmail.com';
@@ -7,9 +7,27 @@ onSnapshot(collection(db,'tournaments'),s=>{list=s.docs.map(d=>({id:d.id,...d.da
 $('theme').style.display='none';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';e.className=cls||'';return e};
 
+document.addEventListener('click',e=>{
+ if(e.target.closest&&e.target.closest('#out')){
+  if(!confirm('Are you sure you want to log out?')){e.stopImmediatePropagation();e.preventDefault()}
+ }
+},true);
+
 function scan(){
  document.querySelectorAll('#m .card').forEach(card);
- settings();reports();
+ settings();reports();forgot();
+}
+function forgot(){
+ if(!$('a_go')||$('a_n')||$('fp'))return;
+ const b=make('button','Forgot password?','link');b.id='fp';
+ b.onclick=async()=>{
+  let m=$('a_e').value.trim();
+  if(!m)m=(prompt('Enter your email')||'').trim();
+  if(!m)return;
+  try{await sendPasswordResetEmail(auth,m);alert('Reset link sent to '+m+'. Check your inbox and spam folder.')}
+  catch(e){alert(e.code==='auth/invalid-email'?'Enter a valid email':'Error: '+(e.code||e.message))}
+ };
+ $('a_go').after(b);
 }
 async function card(c){
  if(c.dataset.x)return;
